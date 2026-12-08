@@ -1,7 +1,7 @@
 import { useState, useEffect } from "preact/hooks";
 import { ChevronLeft, ChevronRight, CalendarClock, Send, ExternalLink, Loader2 } from "lucide-preact";
 import { useApp } from "../context";
-import { Eyebrow, EmptyState, formatDateTime, fromLocalInput, Page } from "./ui";
+import { CardTitle, EmptyState, formatDateTime, fromLocalInput, Page } from "./ui";
 import type { Post } from "../types";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -52,7 +52,7 @@ export function Publish({ navigate }: { navigate: (p: string) => void }) {
       {/* Schedule control */}
       <div class="card">
         <div class="card-zone">
-          <Eyebrow>Schedule drafts · {drafts.length} ready</Eyebrow>
+          <CardTitle count={`${drafts.length} ready`}>Schedule drafts</CardTitle>
           <div class="mt-3 flex flex-wrap items-end gap-3">
             <label class="field"><span>Start date</span>
               <input type="datetime-local" class="input w-auto" value={start}
@@ -65,40 +65,41 @@ export function Publish({ navigate }: { navigate: (p: string) => void }) {
                 <option value="7">Every week</option>
               </select>
             </label>
-            <button class="btn btn-primary" onClick={scheduleDrafts} disabled={busy || drafts.length === 0}>
-              {busy ? <Loader2 size={15} class="animate-spin" /> : <CalendarClock size={15} strokeWidth={2.5} />}
+            <button class="btn btn-primary mb-0.5" onClick={scheduleDrafts} disabled={busy || drafts.length === 0}>
+              {busy ? <Loader2 size={16} class="animate-spin" /> : <CalendarClock size={16} />}
               Schedule {drafts.length} draft{drafts.length === 1 ? "" : "s"}
             </button>
           </div>
-          {!wp && <p class="mt-2 text-[12px] text-warning">Connect WordPress in Clawnify → Integrations for scheduled articles to publish.</p>}
+          {!wp && <p class="mt-2 text-xs text-warning">Connect WordPress in Clawnify → Integrations for scheduled articles to publish.</p>}
         </div>
       </div>
 
       {/* Calendar */}
       <div class="card">
-        <div class="card-zone flex items-center justify-between">
-          <Eyebrow>Calendar</Eyebrow>
-          <div class="flex items-center gap-1">
-            <button class="btn btn-ghost btn-sm px-1.5" onClick={() => setCalendarMonth(shiftMonth(calendarMonth, -1))} aria-label="Previous month"><ChevronLeft size={16} /></button>
-            <span class="min-w-[120px] text-center text-[13px] font-semibold">{monthLabel}</span>
-            <button class="btn btn-ghost btn-sm px-1.5" onClick={() => setCalendarMonth(shiftMonth(calendarMonth, 1))} aria-label="Next month"><ChevronRight size={16} /></button>
-          </div>
+        <div class="card-zone pb-3">
+          <CardTitle actions={
+            <>
+              <button class="icon-btn" onClick={() => setCalendarMonth(shiftMonth(calendarMonth, -1))} aria-label="Previous month"><ChevronLeft size={16} /></button>
+              <span class="min-w-[8.5rem] text-center text-sm font-medium">{monthLabel}</span>
+              <button class="icon-btn" onClick={() => setCalendarMonth(shiftMonth(calendarMonth, 1))} aria-label="Next month"><ChevronRight size={16} /></button>
+            </>
+          }>Calendar</CardTitle>
         </div>
-        <div class="card-zone pt-0">
+        <div class="px-5 pb-5">
           <div class="mb-1 grid grid-cols-7 gap-px">
-            {WEEKDAYS.map((d) => <div key={d} class="eyebrow px-2 py-1 text-center">{d}</div>)}
+            {WEEKDAYS.map((d) => <div key={d} class="section-label px-2 py-1 text-center">{d}</div>)}
           </div>
           <div class="calendar-grid">
             {cells.map((day, i) => {
               const key = day ? `${calendarMonth}-${String(day).padStart(2, "0")}` : `e-${i}`;
               const dayPosts = day ? calendarData[key] || [] : [];
               return (
-                <div key={key} class="min-h-[92px] bg-surface p-1.5">
-                  {day && <div class="tnum mb-1 px-1 text-[11px] text-muted">{day}</div>}
+                <div key={key} class="min-h-[92px] min-w-0 bg-surface p-1.5">
+                  {day && <div class="tnum mb-1 px-1 text-xs text-muted">{day}</div>}
                   <div class="space-y-1">
                     {dayPosts.map((p) => (
                       <button key={p.id} onClick={() => navigate(`/compose/${p.id}`)} title={p.title}
-                        class="block w-full truncate rounded border border-border bg-surface-sunken px-1.5 py-1 text-left text-[11px] hover:border-ring">
+                        class="block w-full truncate rounded-xs bg-surface-sunken px-1.5 py-0.5 text-left text-xs transition-colors hover:bg-border">
                         {p.title || p.keyword || "Untitled"}
                       </button>
                     ))}
@@ -111,41 +112,40 @@ export function Publish({ navigate }: { navigate: (p: string) => void }) {
       </div>
 
       <ArticleTable title="Scheduled" rows={scheduled} navigate={navigate} whenLabel="Scheduled for" whenField="scheduled_at"
-        action={(p) => <button class="btn btn-secondary btn-sm" onClick={() => publishPost(p.id)} disabled={!wp} title={wp ? "" : "Connect WordPress"}><Send size={13} /> Publish now</button>} />
+        action={(p) => <button class="btn btn-secondary" onClick={() => publishPost(p.id)} disabled={!wp}><Send size={16} /> Publish now</button>} />
       <ArticleTable title="Published" rows={published} navigate={navigate} whenLabel="Published" whenField="published_at"
-        action={(p) => p.published_url ? <a class="btn btn-ghost btn-sm px-1.5" href={p.published_url} target="_blank" rel="noreferrer" aria-label="View live"><ExternalLink size={14} /></a> : null} />
+        action={(p) => p.published_url ? <a class="icon-btn" href={p.published_url} target="_blank" rel="noreferrer" aria-label={`View ${p.title || "article"} live`}><ExternalLink size={16} /></a> : null} />
     </Page>
   );
 }
 
+// The title row sits on the page, so an empty list is never an empty card.
 function ArticleTable({ title, rows, navigate, whenLabel, whenField, action }: {
   title: string; rows: Post[]; navigate: (p: string) => void;
   whenLabel: string; whenField: "scheduled_at" | "published_at"; action: (p: Post) => any;
 }) {
   return (
-    <div class="card">
-      <div class="card-zone pb-0"><Eyebrow>{title} · {rows.length}</Eyebrow></div>
+    <section class="space-y-2 pt-2">
+      <CardTitle count={rows.length}>{title}</CardTitle>
       {rows.length === 0 ? (
-        <div class="card-zone pt-3"><EmptyState title={`Nothing ${title.toLowerCase()}`} hint={title === "Scheduled" ? "Schedule your drafts above to queue them for auto-publishing." : "Published articles will appear here with a link to the live post."} /></div>
+        <EmptyState title={`Nothing ${title.toLowerCase()}`} hint={title === "Scheduled" ? "Schedule your drafts above to queue them for auto-publishing." : "Published articles will appear here with a link to the live post."} />
       ) : (
-        <div class="card-zone pt-3">
-          <div class="overflow-x-auto rounded-md border border-border">
-            <table class="tbl">
-              <thead><tr><th>Title</th><th>Keyword</th><th class="num">{whenLabel}</th><th class="w-32"></th></tr></thead>
-              <tbody>
-                {rows.map((p) => (
-                  <tr key={p.id}>
-                    <td class="cursor-pointer font-medium" onClick={() => navigate(`/compose/${p.id}`)}>{p.title || "Untitled"}</td>
-                    <td>{p.keyword ? <span class="chip">{p.keyword}</span> : <span class="text-faint">—</span>}</td>
-                    <td class="num text-muted">{formatDateTime(p[whenField])}</td>
-                    <td class="text-right">{action(p)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div class="card overflow-x-auto">
+          <table class="tbl min-w-[50rem]">
+            <thead><tr><th>Title</th><th>Keyword</th><th class="num">{whenLabel}</th><th class="w-32"></th></tr></thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.id}>
+                  <td class="cursor-pointer font-medium" onClick={() => navigate(`/compose/${p.id}`)}>{p.title || "Untitled"}</td>
+                  <td>{p.keyword ? <span class="chip">{p.keyword}</span> : <span class="text-muted">—</span>}</td>
+                  <td class="num whitespace-nowrap text-muted">{formatDateTime(p[whenField])}</td>
+                  <td class="text-right">{action(p)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-    </div>
+    </section>
   );
 }
