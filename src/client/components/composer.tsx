@@ -1,8 +1,8 @@
 import { useState, useEffect } from "preact/hooks";
-import { Sparkles, Save, Send, Loader2, ArrowLeft } from "lucide-preact";
+import { Sparkles, Save, Send, Loader2 } from "lucide-preact";
 import { api } from "../api";
 import { useApp } from "../context";
-import { Toolbar, Eyebrow, StatusBadge, toLocalInput, fromLocalInput } from "./ui";
+import { Toolbar, CardTitle, SubHeading, StatusBadge, toLocalInput, fromLocalInput } from "./ui";
 import type { Post, PostStatus } from "../types";
 
 interface Form {
@@ -81,17 +81,16 @@ export function Composer({ editId, navigate }: { editId: number | null; navigate
 
   return (
     <>
-      <Toolbar title={existing ? "Edit article" : "New article"}>
-        <button class="btn btn-ghost btn-sm" onClick={() => navigate("/produce")}><ArrowLeft size={14} /> Back</button>
-        {existing && <StatusBadge status={existing.status} />}
-      </Toolbar>
+      <Toolbar title={existing ? "Edit article" : "New article"}
+        count={existing ? <StatusBadge status={existing.status} /> : undefined}
+        back={{ label: "Back to Produce", onClick: () => navigate("/produce") }} />
 
-      <div class="max-w-[900px] space-y-4 px-6 py-5">
-        {/* Produce — generate a fresh draft (new articles only) */}
+      <div class="max-w-[900px] space-y-4 px-4 py-5">
+        {/* Produce: generate a fresh draft (new articles only) */}
         {!existing && (
           <div class="card">
             <div class="card-zone space-y-3">
-              <Eyebrow>Produce</Eyebrow>
+              <CardTitle>Produce</CardTitle>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="field"><span>Target keyword</span>
                   <input class="input" value={form.keyword} placeholder="wordpress seo tips"
@@ -105,14 +104,14 @@ export function Composer({ editId, navigate }: { editId: number | null; navigate
                   </select>
                 </label>
               </div>
-              <label class="field"><span>Working title / angle (optional)</span>
+              <label class="field"><span>Working title or angle (optional)</span>
                 <input class="input" value={form.title} placeholder="Leave blank to let AI choose"
                   onInput={(e) => set({ title: (e.target as HTMLInputElement).value })} />
               </label>
-              <div class="flex items-center justify-between">
-                <p class="text-[12px] text-muted">Generates a people-first article draft you can edit below.</p>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-muted">Generates a people-first article draft you can edit below.</p>
                 <button class="btn btn-secondary" onClick={generate} disabled={generating || !form.keyword.trim()}>
-                  {generating ? <Loader2 size={14} class="animate-spin" /> : <Sparkles size={14} />} Generate article
+                  {generating ? <Loader2 size={16} class="animate-spin" /> : <Sparkles size={16} />} Generate article
                 </button>
               </div>
             </div>
@@ -122,7 +121,7 @@ export function Composer({ editId, navigate }: { editId: number | null; navigate
         {/* Article fields */}
         <div class="card">
           <div class="card-zone space-y-3">
-            <Eyebrow>Article</Eyebrow>
+            <CardTitle>Article</CardTitle>
             <label class="field"><span>Title</span>
               <input class="input" value={form.title}
                 onInput={(e) => set({ title: (e.target as HTMLInputElement).value })} />
@@ -132,7 +131,7 @@ export function Composer({ editId, navigate }: { editId: number | null; navigate
                 onInput={(e) => set({ meta_description: (e.target as HTMLTextAreaElement).value })} />
             </label>
             <label class="field"><span>Content (HTML)</span>
-              <textarea class="input font-mono text-[12px]" rows={12} value={form.content_html}
+              <textarea class="input font-mono text-[0.8125rem]" rows={12} value={form.content_html}
                 placeholder="Generate above, or write semantic HTML here."
                 onInput={(e) => set({ content_html: (e.target as HTMLTextAreaElement).value })} />
             </label>
@@ -140,29 +139,29 @@ export function Composer({ editId, navigate }: { editId: number | null; navigate
 
           {hasContent && (
             <div class="card-zone">
-              <Eyebrow>Preview</Eyebrow>
+              <SubHeading>Preview</SubHeading>
               <div class="article-prose mt-2" dangerouslySetInnerHTML={{ __html: form.content_html }} />
             </div>
           )}
 
           <div class="card-zone">
-            <Eyebrow>Publish</Eyebrow>
-            <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
-              <label class="field"><span>Schedule (optional — auto-publishes to WordPress)</span>
+            <SubHeading>Publish</SubHeading>
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+              <label class="field"><span>Schedule (optional, auto-publishes to WordPress)</span>
                 <input type="datetime-local" class="input w-auto" value={form.scheduled_at}
                   onInput={(e) => set({ scheduled_at: (e.target as HTMLInputElement).value })} />
               </label>
-              <div class="flex items-center gap-2">
-                <button class="btn btn-secondary" onClick={publishNow} disabled={publishing || saving || !hasContent || !wpConnected}
-                  title={wpConnected ? "" : "Connect WordPress to publish"}>
-                  {publishing ? <Loader2 size={14} class="animate-spin" /> : <Send size={14} />} Publish now
+              <div class="mb-0.5 flex items-center gap-2">
+                <button class="btn btn-secondary" onClick={publishNow} disabled={publishing || saving || !hasContent || !wpConnected}>
+                  {publishing ? <Loader2 size={16} class="animate-spin" /> : <Send size={16} />} Publish now
                 </button>
                 <button class="btn btn-primary" onClick={save} disabled={saving || publishing}>
-                  {saving ? <Loader2 size={14} class="animate-spin" /> : <Save size={14} />}
-                  {form.scheduled_at ? " Schedule" : " Save draft"}
+                  {saving ? <Loader2 size={16} class="animate-spin" /> : <Save size={16} />}
+                  {form.scheduled_at ? "Schedule" : "Save draft"}
                 </button>
               </div>
             </div>
+            {!wpConnected && <p class="mt-2 text-xs text-muted">Connect WordPress in Clawnify → Integrations to publish now.</p>}
           </div>
         </div>
       </div>
