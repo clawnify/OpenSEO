@@ -12,7 +12,10 @@
 import { secret, type ConnectionsEnv } from "@clawnify/connections";
 
 const DEFAULT_MODEL = "~anthropic/claude-sonnet-latest";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+/** The platform sets OPENROUTER_BASE_URL to OpenRouter's EU address when the
+ *  workspace keeps its AI processing in the EU; this fallback is for running
+ *  outside Clawnify only. */
+const GLOBAL_BASE = "https://openrouter.ai/api/v1";
 
 export interface PlanContext {
   name?: string;
@@ -254,7 +257,8 @@ async function complete(
   if (!apiKey) throw new Error("AI generation unavailable: OPENROUTER_API_KEY is not set.");
   const model = secret("SEO_MODEL", env) || DEFAULT_MODEL;
 
-  const res = await fetch(OPENROUTER_URL, {
+  const base = (secret("OPENROUTER_BASE_URL", env) ?? GLOBAL_BASE).replace(/\/+$/, "");
+  const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
